@@ -8,3 +8,8 @@ venv/
 .vscode/
 test_fesisbank.db
 
+# Local SQLite files and sidecars
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
