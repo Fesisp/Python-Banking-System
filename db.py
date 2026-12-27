@@ -69,7 +69,3 @@ def init_db():
         """)
 
         conn.commit()
-
-
-# Garantir que o banco de dados é inicializado ao importar o módulo
-init_db()

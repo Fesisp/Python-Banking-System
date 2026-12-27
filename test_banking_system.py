@@ -5,42 +5,30 @@ Testa persistência, regras de negócio OOP, transferências atômicas e autenti
 
 import unittest
 import os
-import sqlite3
-from datetime import date, datetime
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-# Usar um banco de dados temporário para testes
 import db
-db.DB_PATH = os.path.join(os.path.dirname(__file__), "test_fesisbank.db")
-db.init_db()
-
 import banking_service as service
-from models import Security, ContaCorrente, ContaPoupanca
+from models import ContaCorrente, ContaPoupanca
 
 
 class TestBankingSystem(unittest.TestCase):
 
     def setUp(self):
-        """Limpar o banco de dados de teste antes de cada teste."""
-        with db.get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute("DELETE FROM transacoes")
-            cursor.execute("DELETE FROM contas")
-            cursor.execute("DELETE FROM usuarios")
-            conn.commit()
-
-    def tearDown(self):
-        """Limpar arquivo temporário de teste após execução de todos os testes."""
-        if os.path.exists(db.DB_PATH):
-            try:
-                os.remove(db.DB_PATH)
-            except OSError:
-                pass
+        """Cada teste recebe um banco novo, sem tocar no arquivo da aplicação."""
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        database = patch.object(db, "DB_PATH", os.path.join(directory.name, "test.db"))
+        database.start()
+        self.addCleanup(database.stop)
+        db.init_db()
 
     def test_cadastrar_e_autenticar_cliente(self):
         """Testa o cadastro de novo cliente e verificação de senha hash."""
         ok, msg = service.cadastrar_cliente(
             cpf="12345678901",
-            nome="Felipe Spinola",
+            nome="Cliente Teste",
             data_nascimento="01/01/1995",
             endereco="Rua Teste, 100",
             telefone="11999998888",
@@ -52,7 +40,7 @@ class TestBankingSystem(unittest.TestCase):
         # Autenticação bem sucedida
         cliente, auth_msg = service.autenticar_cliente("12345678901", "senha_segura_123")
         self.assertIsNotNone(cliente)
-        self.assertEqual(cliente.nome, "Felipe Spinola")
+        self.assertEqual(cliente.nome, "Cliente Teste")
 
         # Autenticação com senha incorreta
         cliente_invalido, auth_err = service.autenticar_cliente("12345678901", "senha_errada")
